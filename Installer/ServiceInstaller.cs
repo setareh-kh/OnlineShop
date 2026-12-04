@@ -33,7 +33,16 @@ public class ServiceInstaller : IInstaller
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<ICheckoutService, CheckoutService>();
         services.AddScoped<IOrderExpirationService, OrderExpirationService>();
-        services.AddScoped<IPaymentGateway, ZarinpalPaymentGateway>();
+        // Payment Gateway
+        if (configuration.GetValue<bool>("PaymentSettings:UseMockGateway"))
+        {
+            services.AddScoped<IPaymentGateway, MockPaymentGateway>();
+        }
+        else
+        {
+            services.AddScoped<IPaymentGateway, ZarinpalPaymentGateway>();
+        }
+
         services.AddScoped<IPaymentService, PaymentService>();
 
 
@@ -48,7 +57,7 @@ public class ServiceInstaller : IInstaller
         services.Configure<ZarinpalSettings>(configuration.GetSection("ZarinpalSettings"));
         services.AddHttpClient();
 
-        
+
 
 
         //For RedisCache

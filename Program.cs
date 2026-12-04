@@ -55,9 +55,7 @@ RecurringJob.AddOrUpdate<IterativeJobs>("WriteHello","critical",j => j.WriteHell
     "* * * * *",
     timezone
 );*/
-RecurringJob.AddOrUpdate<OrderExpirationJob>(
-    "expire-pending-orders",
-    job => job.ExecuteAsync(),
+RecurringJob.AddOrUpdate<OrderExpirationJob>("expire-pending-orders",job => job.ExecuteAsync(),
     Cron.Minutely,
     timezone
 );

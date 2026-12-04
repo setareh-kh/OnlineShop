@@ -1,3 +1,4 @@
+
 namespace OnlineShop.Dtos.Objects;
 
 public class ZarinpalSettings
@@ -11,4 +12,10 @@ public class ZarinpalSettings
 
     public string ProductionBaseUrl { get; set; } =
         "https://payment.zarinpal.com";
+
+    // آدرس عمومی بک‌اند برای دریافت Callback
+    public string CallbackBaseUrl { get; set; } = string.Empty;
+
+    // آدرس فرانت‌اند برای نمایش نتیجه پرداخت
+    public string FrontendBaseUrl { get; set; } = string.Empty;
 }

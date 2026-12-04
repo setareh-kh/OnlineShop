@@ -11,6 +11,7 @@ public class ZarinpalPaymentGateway(
     IOptions<ZarinpalSettings> options) : IPaymentGateway
 {
     private readonly ZarinpalSettings _settings = options.Value;
+    public string GatewayName => "Zarinpal";
 
     private readonly HttpClient _httpClient = httpClientFactory.CreateClient();
     private string BaseUrl =>
@@ -65,12 +66,8 @@ public class ZarinpalPaymentGateway(
             var result = await response.Content.ReadFromJsonAsync<ZarinpalResponse>(
                 cancellationToken: cancellationToken);
 
-            if (result?.Data?.Code == 100 &&
-                !string.IsNullOrWhiteSpace(result.Data.Authority))
+            if (result?.Data?.Code == 100 && !string.IsNullOrWhiteSpace(result.Data.Authority))
             {
-                var startPayBaseUrl = _settings.IsSandbox
-                    ? "https://sandbox.zarinpal.com"
-                    : "https://www.zarinpal.com";
 
                 return new PaymentGatewayResult
                 {
@@ -156,7 +153,7 @@ public class ZarinpalPaymentGateway(
                 {
                     Success = true,
                     AlreadyVerified = code == 101,
-                    TransactionId = result?.Data?.RefId
+                    TransactionId = ReadRefId(result?.Data?.RefId)
                 };
             }
 
@@ -186,7 +183,18 @@ public class ZarinpalPaymentGateway(
             };
         }
     }
+    private static string? ReadRefId(JsonElement? refId)
+    {
+        if (refId is not JsonElement value)
+            return null;
 
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number => value.GetRawText(),
+            _ => null
+        };
+    }
     private static bool TryConvertToRial(
         decimal amountToman,
         out long amountRial)
@@ -265,7 +273,7 @@ public class ZarinpalPaymentGateway(
         public string? Authority { get; set; }
 
         [JsonPropertyName("ref_id")]
-        public string? RefId { get; set; }
+        public JsonElement? RefId { get; set; }
     }
 
     private sealed class ZarinpalError

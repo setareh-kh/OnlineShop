@@ -10,12 +10,10 @@ public class PaymentService(
     IPaymentGateway gateway)
     : BaseService<Payment>(repository), IPaymentService
 {
-    private const string GatewayName = "Zarinpal";
+    
+    private const string ExpirationCancellationReason = "مهلت پرداخت سفارش به پایان رسید.";
 
-    public async Task<PaymentGatewayResult> StartPaymentAsync(
-        int orderId,
-        int userId,
-        string callbackUrl)
+    public async Task<PaymentGatewayResult> StartPaymentAsync(int orderId, int userId, string callbackUrl)
     {
         var payment = await repository.GetByOrderIdAsync(orderId);
 
@@ -66,7 +64,7 @@ public class PaymentService(
         // همان Authority و لینک قبلی را برمی‌گردانیم.
         if (!string.IsNullOrWhiteSpace(payment.Authority))
         {
-            if (payment.Gateway != GatewayName)
+            if (payment.Gateway != gateway.GatewayName)
             {
                 return PaymentError("درگاه پرداخت قبلی با درگاه فعلی متفاوت است.");
             }
@@ -94,7 +92,7 @@ public class PaymentService(
             return gatewayResult;
         }
 
-        payment.Gateway = GatewayName;
+        payment.Gateway = gateway.GatewayName;
         payment.Authority = gatewayResult.Authority;
         payment.UpdateDate = DateTime.UtcNow;
 
@@ -109,111 +107,146 @@ public class PaymentService(
         return gatewayResult;
     }
 
-    public async Task<PaymentGatewayVerifyResult> VerifyPaymentAsync(
-    string authority,
-    string status)
-{
-    if (string.IsNullOrWhiteSpace(authority))
+
+    public async Task<PaymentGatewayVerifyResult> VerifyPaymentAsync(string authority, string status)
     {
-        return VerifyError("شناسه پرداخت معتبر نیست.");
-    }
-
-    if (!string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase))
-    {
-        return VerifyError("پرداخت توسط کاربر انجام نشد یا لغو شد.");
-    }
-
-    var payment = await repository.GetByAuthorityAsync(authority);
-
-    if (payment == null)
-    {
-        return VerifyError("پرداخت موردنظر پیدا نشد.");
-    }
-
-    var order = payment.Order;
-
-    if (payment.Gateway != GatewayName)
-    {
-        return VerifyError("درگاه این پرداخت معتبر نیست.");
-    }
-
-    if (payment.Method != PaymentMethod.Online ||
-        order.PaymentMethod != PaymentMethod.Online)
-    {
-        return VerifyError("روش پرداخت این سفارش آنلاین نیست.");
-    }
-
-    // Callback تکراری برای پرداختی که قبلاً در سیستم ثبت شده
-    if (payment.Status == PaymentStatus.Successful &&
-        order.PaymentStatus == PaymentStatus.Successful)
-    {
-        return new PaymentGatewayVerifyResult
+        if (string.IsNullOrWhiteSpace(authority))
         {
-            Success = true,
-            AlreadyVerified = true,
-            OrderConfirmed = order.Status != OrderStatus.Cancelled,
-            TransactionId = payment.TransactionId
-        };
-    }
+            return VerifyError("شناسه پرداخت معتبر نیست.");
+        }
 
-    // بررسی نهایی تراکنش در خود درگاه
-    var verifyResult = await gateway.VerifyPaymentAsync(
-        new PaymentGatewayVerifyRequest
+        if (!string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase))
         {
-            Authority = authority,
-            AmountToman = payment.Amount
-        });
+            return VerifyError("پرداخت توسط کاربر انجام نشد یا لغو شد.");
+        }
 
-    if (!verifyResult.Success)
-    {
-        return verifyResult;
-    }
+        var payment = await repository.GetByAuthorityAsync(authority);
 
-    if (string.IsNullOrWhiteSpace(verifyResult.TransactionId))
-    {
-        return new PaymentGatewayVerifyResult
+        if (payment == null)
         {
-            Success = true,
-            OrderConfirmed = false,
-            ErrorMessage =
-                "درگاه پرداخت موفقیت را اعلام کرد، اما شناسه تراکنش دریافت نشد. نیاز به بررسی دارد."
-        };
+            return VerifyError("پرداخت موردنظر پیدا نشد.");
+        }
+
+        var order = payment.Order;
+
+        if (payment.Gateway != gateway.GatewayName)
+        {
+            return VerifyError("درگاه این پرداخت معتبر نیست.");
+        }
+
+        if (payment.Method != PaymentMethod.Online ||
+            order.PaymentMethod != PaymentMethod.Online)
+        {
+            return VerifyError("روش پرداخت این سفارش آنلاین نیست.");
+        }
+
+        // Callback تکراری برای پرداختی که قبلاً ثبت شده است.
+        if (payment.Status == PaymentStatus.Successful &&
+            order.PaymentStatus == PaymentStatus.Successful)
+        {
+            return new PaymentGatewayVerifyResult
+            {
+                Success = true,
+                AlreadyVerified = true,
+                OrderConfirmed = order.Status != OrderStatus.Cancelled,
+                TransactionId = payment.TransactionId
+            };
+        }
+
+        // حالت اول: پرداخت هنوز Pending است و سفارش هنوز لغو نشده.
+        // حتی اگر مهلت پرداخت گذشته باشد، اجازه Verify می‌دهیم؛
+        // Repository درباره وضعیت نهایی سفارش تصمیم می‌گیرد.
+        var pendingPayment =
+            payment.Status == PaymentStatus.Pending &&
+            order.Status == OrderStatus.PendingPayment &&
+            order.PaymentStatus == PaymentStatus.Pending &&
+            order.InventoryReleasedAt == null &&
+            order.InventoryReservedUntil != null;
+
+        // حالت دوم: Hangfire سفارش را به علت انقضا لغو کرده است.
+        var cancelledByExpiration =
+            payment.Status == PaymentStatus.Cancelled &&
+            order.Status == OrderStatus.Cancelled &&
+            order.PaymentStatus == PaymentStatus.Cancelled &&
+            order.InventoryReleasedAt != null &&
+            order.CancellationReason == ExpirationCancellationReason;
+        if (!pendingPayment && !cancelledByExpiration)
+        {
+            return VerifyError(
+                "این پرداخت در وضعیت قابل بررسی نیست.");
+        }
+
+        if (payment.Amount <= 0 ||
+            payment.Amount != order.TotalPrice)
+        {
+            return VerifyError("مبلغ پرداخت با مبلغ سفارش مطابقت ندارد.");
+        }
+
+        // زمان دریافت Callback را قبل از تماس با درگاه ثبت می‌کنیم.
+        var callbackReceivedAt = DateTime.UtcNow;
+
+        var verifyResult = await gateway.VerifyPaymentAsync(
+            new PaymentGatewayVerifyRequest
+            {
+                Authority = authority,
+                AmountToman = payment.Amount
+            });
+
+        if (!verifyResult.Success)
+        {
+            return verifyResult;
+        }
+
+        if (string.IsNullOrWhiteSpace(verifyResult.TransactionId))
+        {
+            return new PaymentGatewayVerifyResult
+            {
+                Success = true,
+                OrderConfirmed = false,
+                ErrorMessage =
+                    "درگاه پرداخت موفقیت را اعلام کرد، اما شناسه تراکنش دریافت نشد. نیاز به بررسی دارد."
+            };
+        }
+
+        var completionResult = await repository.CompletePaymentAsync(
+            payment.Id,
+            order.Id,
+            authority,
+            verifyResult.TransactionId,
+            callbackReceivedAt);
+
+        switch (completionResult)
+        {
+            case PaymentCompletionResult.Confirmed:
+                verifyResult.OrderConfirmed = true;
+                return verifyResult;
+
+            case PaymentCompletionResult.PaidAfterExpiration:
+                return new PaymentGatewayVerifyResult
+                {
+                    Success = true,
+                    AlreadyVerified = false,
+                    OrderConfirmed = false,
+                    TransactionId = verifyResult.TransactionId,
+                    ErrorMessage =
+                        "پرداخت دریافت شده، اما سفارش منقضی شده است و نیاز به بررسی و بازپرداخت دارد."
+                };
+
+            case PaymentCompletionResult.AlreadyProcessed:
+                return new PaymentGatewayVerifyResult
+                {
+                    Success = true,
+                    AlreadyVerified = true,
+                    OrderConfirmed = order.Status != OrderStatus.Cancelled,
+                    TransactionId = verifyResult.TransactionId
+                };
+
+            default:
+                return VerifyError(
+                    "پرداخت در درگاه موفق بوده، اما ثبت نهایی آن در فروشگاه انجام نشد.");
+        }
     }
 
-    // زمان را بعد از پاسخ موفق درگاه ثبت می‌کنیم.
-    var paidAt = DateTime.UtcNow;
-
-    var finalizationResult = await repository.CompletePaymentAsync(
-        payment.Id,
-        order.Id,
-        authority,
-        verifyResult.TransactionId,
-        paidAt);
-
-    switch (finalizationResult)
-    {
-        case PaymentFinalizationResult.Completed:
-
-            verifyResult.OrderConfirmed = true;
-            return verifyResult;
-
-        case PaymentFinalizationResult.LatePaymentRecorded:
-
-            verifyResult.OrderConfirmed = false;
-            verifyResult.ErrorMessage =
-                "پرداخت موفق بوده، اما سفارش قبلاً لغو و موجودی آن آزاد شده است. پرداخت نیازمند بررسی مالی است.";
-
-            return verifyResult;
-
-        default:
-
-            verifyResult.OrderConfirmed = false;
-            verifyResult.ErrorMessage =
-                "پرداخت در درگاه موفق بوده، اما ثبت نهایی آن در فروشگاه انجام نشد. نیاز به بررسی و تطبیق پرداخت دارد.";
-
-            return verifyResult;
-    }
-}
 
     private static PaymentGatewayResult PaymentError(string message)
     {

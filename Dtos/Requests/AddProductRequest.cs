@@ -22,7 +22,7 @@ namespace OnlineShop.Dtos.Requests
         [Required]
         public required int CategoryId { get; set; }
         [Required(ErrorMessage ="please upload file")]
-        [AllowedExtnsions([ ".jpg", ".jpeg",".png", ".bmp", ".gif", ".tga", ".tiff", ".jfif"],true)]
+        [AllowedExtnsions([ ".jpg", ".jpeg",".png", ".bmp", ".gif", ".tga", ".tiff", ".jfif", ".webp"],true)]
         [IsValidSizeFile(2 * 1024 * 1024, true)]
         public List<IFormFile>? Images { get; set; }
         

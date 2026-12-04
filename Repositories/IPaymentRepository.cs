@@ -1,3 +1,4 @@
+using OnlineShop.Dtos.Objects;
 using OnlineShop.Models;
 using OnlineShop.Models.Enums;
 
@@ -9,10 +10,7 @@ public interface IPaymentRepository : IBaseRepository<Payment>
 
     Task<Payment?> GetByAuthorityAsync(string authority);
 
-    Task<PaymentFinalizationResult> CompletePaymentAsync(
-        int paymentId,
-        int orderId,
-        string authority,
-        string transactionId,
-        DateTime paidAt);
+    Task<PaymentCompletionResult> CompletePaymentAsync(int paymentId,int orderId,string authority,
+    string transactionId,
+    DateTime paidAt);
 }
