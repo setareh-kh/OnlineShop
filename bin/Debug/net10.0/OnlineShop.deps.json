@@ -8,7 +8,7 @@
     ".NETCoreApp,Version=v10.0": {
       "OnlineShop/1.0.0": {
         "dependencies": {
-          "AutoMapper": "16.2.0",
+          "AutoMapper": "16.3.0",
           "DeviceDetector.NET": "6.5.2",
           "Hangfire.AspNetCore": "1.8.25",
           "Hangfire.Redis.StackExchange": "1.12.0",
@@ -24,14 +24,14 @@
           "OnlineShop.dll": {}
         }
       },
-      "AutoMapper/16.2.0": {
+      "AutoMapper/16.3.0": {
         "dependencies": {
           "Microsoft.IdentityModel.JsonWebTokens": "8.19.2"
         },
         "runtime": {
           "lib/net10.0/AutoMapper.dll": {
             "assemblyVersion": "16.0.0.0",
-            "fileVersion": "16.2.0.0"
+            "fileVersion": "16.3.0.0"
           }
         }
       },
@@ -940,12 +940,12 @@
       "serviceable": false,
       "sha512": ""
     },
-    "AutoMapper/16.2.0": {
+    "AutoMapper/16.3.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-PE8HgPc5BZJnAFwjvDTE72gWL6YrYib+V7+vxtLXDYz0CH/fFgbVcwLUC9UHk5ALwspZ6Vbmoo6PHvseIk/0ZA==",
-      "path": "automapper/16.2.0",
-      "hashPath": "automapper.16.2.0.nupkg.sha512"
+      "sha512": "sha512-wFTqA37e1I4AOEhTTYlxrqDE8BQ4OB3dqhlv2KwYmHv+a4tn7R1JW2n2bzXb8eTBhWVBSl7iTZ0VxEt0a57D4w==",
+      "path": "automapper/16.3.0",
+      "hashPath": "automapper.16.3.0.nupkg.sha512"
     },
     "BouncyCastle.Cryptography/2.6.2": {
       "type": "package",

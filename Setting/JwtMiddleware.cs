@@ -34,13 +34,13 @@ public class JwtMiddleware(RequestDelegate next, AppSettings appSettings)
             out SecurityToken validatedToken);
         var jwtToken = (JwtSecurityToken)validatedToken;
         var userId = int.Parse(jwtToken.Claims.First(x => x.Type == "id").Value);
-        var user = await redisService.GetValueAsync<User>($"user_id_{userId}");
+        var user = await redisService.GetValueAsync<User>($"user_{userId}");
         if (user == null)
         {
             user = await userService.GetAsync(userId);
             if (user != null)
             {
-                await redisService.SetValueAsync($"user_id_{userId}", user, TimeSpan.FromMinutes(5));
+                await redisService.SetValueAsync($"user_{userId}", user, TimeSpan.FromMinutes(5));
             }
         }
         if (user != null)
