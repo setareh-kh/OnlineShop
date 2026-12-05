@@ -53,9 +53,7 @@ public class CheckoutRepository(SqlContext context) : ICheckoutRepository
             }
 
             // 4. دریافت سبد خرید و محصولات
-            var cart = await context.Carts
-                .Include(x => x.Items)
-                .ThenInclude(x => x.Product)
+            var cart = await context.Carts.Include(x => x.Items).ThenInclude(x => x.Product)
                 .FirstOrDefaultAsync(x => x.UserId == userId);
 
             if (cart == null || cart.Items.Count == 0)
@@ -80,13 +78,13 @@ public class CheckoutRepository(SqlContext context) : ICheckoutRepository
                     return Fail($"موجودی {product.Name} کافی نیست.");
             }
 
-            // 6. دریافت تصاویر اصلی محصولات
+            /////؟؟؟؟؟ 6. دریافت تصاویر اصلی محصولات
             var productIds = cart.Items
                 .Select(x => x.ProductId)
                 .Distinct()
                 .ToList();
 
-            var images = await context.Images
+            var images = await context.Images// فک میکنم در ایمیج ریپو این قابلیت پیاده شده بعدا چک کن استار
                 .Where(x =>
                     x.ItemType == "Product" &&
                     productIds.Contains(x.ItemId))
@@ -107,19 +105,13 @@ public class CheckoutRepository(SqlContext context) : ICheckoutRepository
             {
                 var product = item.Product;
 
-                var finalUnitPrice = Math.Round(
-                    product.Price * (100 - product.Discount) / 100,
-                    2,
-                    MidpointRounding.AwayFromZero);
+                var finalUnitPrice = Math.Round(product.Price * (100 - product.Discount) / 100, 2, MidpointRounding.AwayFromZero);
 
-                var discountPerUnit =
-                    product.Price - finalUnitPrice;
+                var discountPerUnit = product.Price - finalUnitPrice;
 
-                var discountAmount =
-                    discountPerUnit * item.Quantity;
+                var discountAmount = discountPerUnit * item.Quantity;
 
-                var itemTotal =
-                    finalUnitPrice * item.Quantity;
+                var itemTotal = finalUnitPrice * item.Quantity;
 
                 images.TryGetValue(product.Id, out var imageUrl);
 
@@ -141,16 +133,11 @@ public class CheckoutRepository(SqlContext context) : ICheckoutRepository
                 discountTotal += discountAmount;
             }
 
-            subTotal = Math.Round(
-                subTotal, 2, MidpointRounding.AwayFromZero);
+            subTotal = Math.Round(subTotal, 2, MidpointRounding.AwayFromZero);
 
-            discountTotal = Math.Round(
-                discountTotal, 2, MidpointRounding.AwayFromZero);
+            discountTotal = Math.Round(discountTotal, 2, MidpointRounding.AwayFromZero);
 
-            var totalPrice = Math.Round(
-                subTotal - discountTotal + shippingCost,
-                2,
-                MidpointRounding.AwayFromZero);
+            var totalPrice = Math.Round(subTotal - discountTotal + shippingCost, 2, MidpointRounding.AwayFromZero);
 
             // 8. رزرو اتمیک موجودی
             foreach (var item in cart.Items)

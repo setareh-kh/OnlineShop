@@ -21,6 +21,7 @@ public class ServiceInstaller : IInstaller
         services.AddScoped<ICheckoutRepository, CheckoutRepository>();
         services.AddScoped<IOrderExpirationRepository, OrderExpirationRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
 
 
         //install IService and Service as services
@@ -33,6 +34,7 @@ public class ServiceInstaller : IInstaller
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<ICheckoutService, CheckoutService>();
         services.AddScoped<IOrderExpirationService, OrderExpirationService>();
+
         // Payment Gateway
         if (configuration.GetValue<bool>("PaymentSettings:UseMockGateway"))
         {
@@ -44,6 +46,7 @@ public class ServiceInstaller : IInstaller
         }
 
         services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IOrderService, OrderService>();
 
 
 
