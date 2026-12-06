@@ -22,6 +22,7 @@ public class ServiceInstaller : IInstaller
         services.AddScoped<IOrderExpirationRepository, OrderExpirationRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IFavoriteRepository, FavoriteRepository>();
 
 
         //install IService and Service as services
@@ -47,6 +48,7 @@ public class ServiceInstaller : IInstaller
 
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IFavoriteService, FavoriteService>();
 
 
 

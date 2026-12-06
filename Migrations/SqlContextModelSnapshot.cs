@@ -94,6 +94,26 @@ namespace OnlineShop.Migrations
                     b.ToTable("categories", (string)null);
                 });
 
+            modelBuilder.Entity("OnlineShop.Models.Favorite", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreateAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("UserId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("UserId", "CreateAt");
+
+                    b.ToTable("favorites", (string)null);
+                });
+
             modelBuilder.Entity("OnlineShop.Models.Image", b =>
                 {
                     b.Property<int>("Id")
@@ -546,6 +566,25 @@ namespace OnlineShop.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("OnlineShop.Models.Favorite", b =>
+                {
+                    b.HasOne("OnlineShop.Models.Product", "Product")
+                        .WithMany("Favorites")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnlineShop.Models.User", "User")
+                        .WithMany("Favorites")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("OnlineShop.Models.Order", b =>
                 {
                     b.HasOne("OnlineShop.Models.User", "User")
@@ -620,9 +659,16 @@ namespace OnlineShop.Migrations
                     b.Navigation("Payments");
                 });
 
+            modelBuilder.Entity("OnlineShop.Models.Product", b =>
+                {
+                    b.Navigation("Favorites");
+                });
+
             modelBuilder.Entity("OnlineShop.Models.User", b =>
                 {
                     b.Navigation("Cart");
+
+                    b.Navigation("Favorites");
 
                     b.Navigation("Tokens");
                 });

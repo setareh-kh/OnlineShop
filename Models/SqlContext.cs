@@ -21,6 +21,7 @@ namespace OnlineShop.Models
         public DbSet<Order> Orders => Set<Order>();
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
         public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<Favorite> Favorites => Set<Favorite>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -229,6 +230,36 @@ namespace OnlineShop.Models
                 e.HasIndex(x => x.OrderId);
 
                 e.HasIndex(x => x.Status);
+            });
+            // =========================
+            // Favorite
+            // =========================
+
+            modelBuilder.Entity<Favorite>(e =>
+            {
+                e.ToTable("favorites");
+
+                // Composite Primary Key
+                e.HasKey(x => new { x.UserId, x.ProductId });
+
+                // User Relationship
+                e.HasOne(x => x.User)
+                    .WithMany(x => x.Favorites)
+                    .HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Product Relationship
+                e.HasOne(x => x.Product)
+                    .WithMany(x => x.Favorites)
+                    .HasForeignKey(x => x.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.Property(x => x.CreateAt)
+                    .IsRequired();
+
+                e.HasIndex(x => x.ProductId);
+
+                e.HasIndex(x => new { x.UserId, x.CreateAt });
             });
         }
     }

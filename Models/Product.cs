@@ -25,5 +25,7 @@ namespace OnlineShop.Models
         public required int CategoryId { get; set; }
         public Category? Category { get; set; }
 
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
     }
 }

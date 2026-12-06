@@ -26,5 +26,7 @@ namespace OnlineShop.Models
         public ICollection<Token> Tokens { get; set; } = new List<Token>();
         public Cart? Cart { get; set; }
 
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
     }
 }
