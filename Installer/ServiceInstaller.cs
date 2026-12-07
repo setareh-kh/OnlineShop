@@ -23,6 +23,7 @@ public class ServiceInstaller : IInstaller
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IFavoriteRepository, FavoriteRepository>();
+        services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
 
 
         //install IService and Service as services
@@ -35,6 +36,11 @@ public class ServiceInstaller : IInstaller
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<ICheckoutService, CheckoutService>();
         services.AddScoped<IOrderExpirationService, OrderExpirationService>();
+        services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IFavoriteService, FavoriteService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+
 
         // Payment Gateway
         if (configuration.GetValue<bool>("PaymentSettings:UseMockGateway"))
@@ -46,9 +52,7 @@ public class ServiceInstaller : IInstaller
             services.AddScoped<IPaymentGateway, ZarinpalPaymentGateway>();
         }
 
-        services.AddScoped<IPaymentService, PaymentService>();
-        services.AddScoped<IOrderService, OrderService>();
-        services.AddScoped<IFavoriteService, FavoriteService>();
+
 
 
 

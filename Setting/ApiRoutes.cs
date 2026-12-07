@@ -15,6 +15,7 @@ public class ApiRoutes
         public const string Category = AdminBase + "/categories";
         public const string Cache = AdminBase + "/cache";
         public const string Auth = AdminBase + "/auth";
+        public const string Dashboard = AdminBase + "/dashboard";
 
     }
     public static class Profile
