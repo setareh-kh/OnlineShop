@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OnlineShop.Dtos.Requests;
 using OnlineShop.Dtos.Responses;
 using OnlineShop.Models;
+using OnlineShop.Models.Enums;
 using OnlineShop.Services;
 using OnlineShop.Setting;
 using OnlineShop.Validators;
@@ -22,7 +23,7 @@ public class MyProfileController(IUserService userService, IImageService imageSe
         if (user == null)
             return Unauthorized();
 
-        var image = await imageService.GetAsync("User", user.Id);
+        var image = await imageService.GetAsync(ImageItemType.User, user.Id);
 
         return Ok(new StandardResponse
         {
@@ -54,11 +55,11 @@ public class MyProfileController(IUserService userService, IImageService imageSe
         object ob = "";
         if (!string.IsNullOrWhiteSpace(updateUser.Name)) ob = updateUser.Name;
         if (updateUser.Image?.Length > 0)
-            ob = (await imageService.GetAsync("User", user.Id))!.Url;
+            ob = (await imageService.GetAsync(ImageItemType.User, user.Id))!.Url;
         if (!string.IsNullOrWhiteSpace(updateUser.Name) && (updateUser.Image?.Length > 0))
             ob = new
             {
-                Url = (await imageService.GetAsync("User", user.Id))!.Url,
+                Url = (await imageService.GetAsync(ImageItemType.User, user.Id))!.Url,
                 Name = updateUser.Name
             };
         return Ok(new StandardResponse

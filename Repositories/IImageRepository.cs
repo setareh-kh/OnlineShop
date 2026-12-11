@@ -1,18 +1,49 @@
 
+using Microsoft.AspNetCore.Http;
 using OnlineShop.Models;
+using OnlineShop.Models.Enums;
 
-namespace OnlineShop.Repositories
+namespace OnlineShop.Repositories;
+
+public interface IImageRepository : IBaseRepository<Image>
 {
-    public interface IImageRepository : IBaseRepository<Image>
-    {
-        Task<Image> SaveAsync(IFormFile file, string itemType, int itemId, int priority = 0);
-        Task<Image?> GetAsync(string itemType, int itemId);
-        Task<List<Image>> GetImagesAsync(string itemType, int itemId);
-        Task<bool> DeleteAsync(string itemType, int itemid);
-        Task<List<Image>> GetMainProductImagesAsync(List<int> productIds);
-        
-        //Task<List<Image>> GetImagesByItemIdsAsync(string itemType,List<int> itemIds);
-        //Task<bool> UpdateAsync(IFormFile file, string itemType, int itemId, int priority = 0, bool isAdded = true);
+    // ذخیره تصویر جدید
+    Task<Image> SaveAsync(
+        IFormFile file,
+        ImageItemType itemType,
+        int itemId,
+        int priority = 0);
 
-    }
+    // دریافت اولین تصویر بر اساس Priority
+    Task<Image?> GetAsync(
+        ImageItemType itemType,
+        int itemId);
+
+    // دریافت تمام تصاویر یک موجودیت
+    Task<List<Image>> GetImagesAsync(
+        ImageItemType itemType,
+        int itemId);
+
+    // دریافت تصاویر چند موجودیت در یک Query
+    Task<List<Image>> GetImagesByItemIdsAsync(
+        ImageItemType itemType,
+        List<int> itemIds);
+
+    // حذف تمام تصاویر یک موجودیت
+    Task<bool> DeleteAsync(
+        ImageItemType itemType,
+        int itemId);
+
+    // حذف یک تصویر مشخص
+    Task<bool> DeleteImageAsync(int imageId);
+
+    // تغییر ترتیب تصاویر یک موجودیت
+    Task<bool> UpdatePrioritiesAsync(
+        ImageItemType itemType,
+        int itemId,
+        List<int> imageIds);
+
+    // دریافت تصویر اصلی محصولات
+    Task<List<Image>> GetMainProductImagesAsync(
+        List<int> productIds);
 }

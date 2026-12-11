@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using OnlineShop.Dtos.Requests;
 using OnlineShop.Dtos.Responses;
 using OnlineShop.Models;
+using OnlineShop.Models.Enums;
 using OnlineShop.Repositories;
 
 namespace OnlineShop.Services.Services;
@@ -39,8 +40,8 @@ public class UserService(IUserRepository userRepository, IRedisService redisServ
         if (!string.IsNullOrWhiteSpace(updateUser.Name)) user.Name = updateUser.Name;
         if (updateUser.Image?.Length > 0)
         {
-            await imageService.DeleteAsync("User", id);
-            await imageService.SaveAsync(updateUser.Image, "User", id);
+            await imageService.DeleteAsync(ImageItemType.User, id);
+            await imageService.SaveAsync(updateUser.Image, ImageItemType.User, id);
         }
         await userRepository.SaveChangesAsync(); //Not use UpdateAsync of BaseRepo because It use from Setvalue EF
         await redisService.SetValueAsync($"user_{id}", user!, TimeSpan.FromMinutes(10));
@@ -57,7 +58,7 @@ public class UserService(IUserRepository userRepository, IRedisService redisServ
         redisService.DeleteKey($"all_users");
         userRepository.Delete(user);
         await userRepository.SaveChangesAsync();
-        await imageService.DeleteAsync("User", id);
+        await imageService.DeleteAsync(ImageItemType.User, id);
         return true;
     }
     public async Task<PaginateResponse<User>> Filter(UserFilterRequest filter)
